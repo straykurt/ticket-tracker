@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>机票比价记录表</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", Arial, sans-serif; font-size: 14px; background: #f5f5f4; color: #1a1a1a; min-height: 100vh; }
+  .page { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { font-size: 12px; color: #888; margin-bottom: 20px; }
+
+  .tab-bar { display: flex; border-bottom: 1px solid #e0e0e0; margin-bottom: 18px; background: #fff; border-radius: 10px 10px 0 0; padding: 0 16px; }
+  .tab { font-size: 13px; padding: 12px 16px; cursor: pointer; color: #888; border-bottom: 2px solid transparent; transition: color .15s; }
+  .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 500; }
+
+  .panel { background: #fff; border-radius: 0 0 10px 10px; padding: 16px; }
+
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  select, input[type="date"], input[type="text"] {
+    font-size: 13px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid #d0d0d0; background: #fff; color: #1a1a1a;
+    height: 34px; font-family: inherit;
+  }
+  input[type="text"] { outline: none; }
+  select:focus, input:focus { border-color: #555; outline: none; }
+  .btn { font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 1px solid #d0d0d0; background: #fff; color: #1a1a1a; cursor: pointer; height: 34px; display: inline-flex; align-items: center; gap: 5px; font-family: inherit; transition: background .12s; }
+  .btn:hover { background: #f0f0ef; }
+  .btn.primary { background: #1a1a1a; color: #fff; border-color: transparent; }
+  .btn.primary:hover { background: #333; }
+  .btn.sm { height: 28px; padding: 4px 10px; font-size: 12px; }
+  .btn.danger { background: #fff0f0; color: #c0392b; border-color: #fcc; }
+  .btn.danger:hover { background: #ffe0e0; }
+
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .chip-label { font-size: 12px; color: #888; }
+  .chip { font-size: 12px; padding: 3px 12px; border-radius: 20px; border: 1px solid #d0d0d0; cursor: pointer; color: #666; background: #fff; transition: all .12s; }
+  .chip.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { font-size: 11px; font-weight: 500; color: #888; text-align: left; padding: 8px 10px; border-bottom: 1px solid #e8e8e8; background: #fafafa; white-space: nowrap; }
+  td { padding: 8px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafaf9; }
+  input.cell-input { width: 100%; border: none; background: transparent; font-size: 13px; color: #1a1a1a; font-family: inherit; padding: 0; outline: none; min-width: 80px; }
+  input.cell-input:focus { background: #f5f5f4; border-radius: 4px; padding: 0 4px; }
+
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 20px; font-weight: 500; display: inline-block; }
+  .badge-MU { background: #e6f1fb; color: #0c447c; }
+  .badge-FM { background: #faeeda; color: #633806; }
+  .badge-CA { background: #eaf3de; color: #27500a; }
+
+  .win-a { color: #1a7a4a; font-weight: 600; }
+  .win-b { color: #185fa5; font-weight: 600; }
+  .win-tie { color: #888; }
+  td.win-a-cell { background: #f0faf4; }
+  td.win-b-cell { background: #eef5fc; }
+
+  .empty { text-align: center; padding: 40px; color: #bbb; font-size: 13px; }
+
+  .summary-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: #fafaf9; border-radius: 8px; padding: 12px 14px; border: 1px solid #ebebeb; }
+  .stat-label { font-size: 11px; color: #888; margin-bottom: 4px; }
+  .stat-val { font-size: 22px; font-weight: 600; }
+  .stat-val.green { color: #1a7a4a; }
+  .stat-val.blue { color: #185fa5; }
+
+  .section-title { font-size: 11px; font-weight: 600; color: #888; letter-spacing: .06em; text-transform: uppercase; margin: 20px 0 8px; }
+
+  .month-sel { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .month-sel label { font-size: 13px; color: #555; }
+
+  @media (max-width: 600px) {
+    .page { padding: 12px 8px 32px; }
+    .toolbar { gap: 6px; }
+    select, input[type="date"], input[type="text"] { font-size: 12px; height: 32px; }
+    .btn { height: 32px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>机票比价记录表</h1>
+  <p class="subtitle">航司范围：MU 东方航空 &nbsp;|&nbsp; FM 上海航空 &nbsp;|&nbsp; CA 中国国航 &nbsp;·&nbsp; 开始日期：2025年6月1日</p>
+
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('log')">价格记录</div>
+    <div class="tab" onclick="switchTab('summary')">月度汇总</div>
+  </div>
+
+  <div class="panel">
+    <!-- LOG TAB -->
+    <div id="tab-log">
+      <div class="toolbar">
+        <select id="sel-airline">
+          <option value="MU">MU 东方航空</option>
+          <option value="FM">FM 上海航空</option>
+          <option value="CA">CA 中国国航</option>
+        </select>
+        <input type="date" id="inp-date">
+        <input type="text" id="inp-route" placeholder="航线（如 SHA-PEK）" style="width:130px">
+        <input type="text" id="inp-flight" placeholder="航班号" style="width:100px">
+        <button class="btn primary" onclick="addRow()">＋ 添加航班</button>
+      </div>
+      <div class="chip-row">
+        <span class="chip-label">筛选：</span>
+        <div class="chip active" onclick="filterAirline('ALL',this)">全部</div>
+        <div class="chip" onclick="filterAirline('MU',this)">MU</div>
+        <div class="chip" onclick="filterAirline('FM',this)">FM</div>
+        <div class="chip" onclick="filterAirline('CA',this)">CA</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px">日期</th>
+              <th style="width:70px">航司</th>
+              <th style="width:100px">航线</th>
+              <th style="width:90px">航班号</th>
+              <th style="width:120px">预订商 A 报价 ¥</th>
+              <th style="width:120px">预订商 B 报价 ¥</th>
+              <th style="width:90px">差价 ¥</th>
+              <th style="width:90px">更优</th>
+              <th style="width:40px"></th>
+            </tr>
+          </thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+      <div id="log-empty" class="empty">暂无记录，点击「添加航班」开始录入</div>
+    </div>
+
+    <!-- SUMMARY TAB -->
+    <div id="tab-summary" style="display:none">
+      <div class="month-sel">
+        <label>查看月份：</label>
+        <select id="sel-month" onchange="renderSummary()"></select>
+      </div>
+      <div id="summary-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'ticket_price_records_v1';
+let records = [];
+let filterVal = 'ALL';
+
+function load() {
+  try { records = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) { records = []; }
+}
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); } catch(e) {}
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', (t==='log'?0:1)===i));
+  document.getElementById('tab-log').style.display = t==='log' ? '' : 'none';
+  document.getElementById('tab-summary').style.display = t==='summary' ? '' : 'none';
+  if (t==='summary') { populateMonthSelector(); renderSummary(); }
+}
+
+function badge(code) {
+  return `<span class="badge badge-${code}">${code}</span>`;
+}
+
+function addRow() {
+  const airline = document.getElementById('sel-airline').value;
+  const date = document.getElementById('inp-date').value || new Date().toISOString().slice(0,10);
+  const route = document.getElementById('inp-route').value.trim().toUpperCase();
+  const flight = document.getElementById('inp-flight').value.trim().toUpperCase();
+  records.push({ id: Date.now(), date, airline, route, flight, priceA: '', priceB: '' });
+  document.getElementById('inp-route').value = '';
+  document.getElementById('inp-flight').value = '';
+  save(); renderLog();
+}
+
+function removeRow(id) {
+  records = records.filter(r => r.id !== id);
+  save(); renderLog();
+}
+
+function updateField(id, field, val) {
+  const r = records.find(r => r.id === id);
+  if (r) { r[field] = val; save(); refreshRow(id); }
+}
+
+function refreshRow(id) {
+  const r = records.find(r => r.id === id);
+  if (!r) return;
+  const tr = document.querySelector(`tr[data-id="${id}"]`);
+  if (!tr) return;
+  const a = parseFloat(r.priceA), b = parseFloat(r.priceB);
+  let diff = '', wTxt = '', wCls = '', cellCls = '';
+  if (!isNaN(a) && !isNaN(b) && a > 0 && b > 0) {
+    const d = a - b;
+    diff = (d > 0 ? '+' : '') + d.toFixed(0);
+    if (a < b) { wTxt = '预订商 A'; wCls = 'win-a'; cellCls = 'win-a-cell'; }
+    else if (b < a) { wTxt = '预订商 B'; wCls = 'win-b'; cellCls = 'win-b-cell'; }
+    else { wTxt = '持平'; wCls = 'win-tie'; }
+  }
+  tr.querySelector('.td-diff').textContent = diff || '—';
+  const tw = tr.querySelector('.td-winner');
+  tw.textContent = wTxt || '—';
+  tw.className = 'td-winner ' + wCls + (cellCls ? ' ' + cellCls : '');
+}
+
+function renderLog() {
+  const filtered = filterVal === 'ALL' ? records : records.filter(r => r.airline === filterVal);
+  document.getElementById('log-empty').style.display = filtered.length ? 'none' : '';
+  const tbody = document.getElementById('log-body');
+  tbody.innerHTML = '';
+  [...filtered].reverse().forEach(r => {
+    const tr = document.createElement('tr');
+    tr.dataset.id = r.id;
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td>${badge(r.airline)}</td>
+      <td>${r.route || '—'}</td>
+      <td>${r.flight || '—'}</td>
+      <td><input class="cell-input" type="number" min="0" value="${r.priceA}" placeholder="填写报价" oninput="updateField(${r.id},'priceA',this.value)"></td>
+      <td><input class="cell-input" type="number" min="0" value="${r.priceB}" placeholder="填写报价" oninput="updateField(${r.id},'priceB',this.value)"></td>
+      <td class="td-diff">—</td>
+      <td class="td-winner">—</td>
+      <td><button class="btn sm danger" onclick="removeRow(${r.id})">删除</button></td>`;
+    tbody.appendChild(tr);
+    refreshRow(r.id);
+  });
+}
+
+function filterAirline(val, el) {
+  filterVal = val;
+  document.querySelectorAll('.chip-row .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderLog();
+}
+
+function populateMonthSelector() {
+  const sel = document.getElementById('sel-month');
+  const months = [...new Set(records.map(r => r.date.slice(0,7)))].sort().reverse();
+  if (!months.length) {
+    const n = new Date();
+    months.push(`${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}`);
+  }
+  const cur = sel.value;
+  sel.innerHTML = months.map(m => `<option value="${m}"${m===cur?' selected':''}>${m.replace('-','年')}月</option>`).join('');
+}
+
+function renderSummary() {
+  const month = document.getElementById('sel-month').value;
+  const rows = records.filter(r => r.date.startsWith(month) && parseFloat(r.priceA)>0 && parseFloat(r.priceB)>0);
+  const container = document.getElementById('summary-content');
+  if (!rows.length) { container.innerHTML = '<div class="empty">当月暂无含双方报价的记录</div>'; return; }
+
+  let wA=0, wB=0, ties=0;
+  rows.forEach(r => {
+    const a=parseFloat(r.priceA), b=parseFloat(r.priceB);
+    if(a<b) wA++; else if(b<a) wB++; else ties++;
+  });
+
+  let html = `<div class="summary-stats">
+    <div class="stat-card"><div class="stat-label">比价航班数</div><div class="stat-val">${rows.length}</div></div>
+    <div class="stat-card"><div class="stat-label">预订商 A 胜出</div><div class="stat-val green">${wA} 次</div></div>
+    <div class="stat-card"><div class="stat-label">预订商 B 胜出</div><div class="stat-val blue">${wB} 次</div></div>
+    <div class="stat-card"><div class="stat-label">持平</div><div class="stat-val">${ties} 次</div></div>
+  </div>`;
+
+  ['MU','FM','CA'].forEach(code => {
+    const arr = rows.filter(r => r.airline === code);
+    if (!arr.length) return;
+    html += `<div class="section-title">${code} 航班明细</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>日期</th><th>航线</th><th>航班号</th><th>预订商A ¥</th><th>预订商B ¥</th><th>差价 ¥</th><th>更优</th></tr></thead><tbody>`;
+    arr.forEach(r => {
+      const a=parseFloat(r.priceA), b=parseFloat(r.priceB);
+      const d=a-b; const diff=(d>0?'+':'')+d.toFixed(0);
+      let wTxt='持平', wCls='win-tie';
+      if(a<b){wTxt='A';wCls='win-a';} else if(b<a){wTxt='B';wCls='win-b';}
+      html+=`<tr><td>${r.date}</td><td>${r.route||'—'}</td><td>${r.flight||'—'}</td>
+        <td>¥${a.toLocaleString()}</td><td>¥${b.toLocaleString()}</td>
+        <td>${diff}</td><td class="${wCls}">${wTxt}</td></tr>`;
+    });
+    const avgA=(arr.reduce((s,r)=>s+parseFloat(r.priceA),0)/arr.length).toFixed(0);
+    const avgB=(arr.reduce((s,r)=>s+parseFloat(r.priceB),0)/arr.length).toFixed(0);
+    html+=`<tr style="background:#fafaf9;font-weight:600"><td colspan="3" style="color:#888">均价</td><td>¥${parseInt(avgA).toLocaleString()}</td><td>¥${parseInt(avgB).toLocaleString()}</td><td colspan="2"></td></tr>`;
+    html+=`</tbody></table></div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+document.getElementById('inp-date').value = new Date().toISOString().slice(0,10);
+load();
+renderLog();
+</script>
+</body>
+</html>
